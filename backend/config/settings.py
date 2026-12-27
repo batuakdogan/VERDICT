@@ -35,3 +35,4 @@ REVIEW_MONTHLY_CENTS = int(os.getenv("REVIEW_MONTHLY_CENTS", "0"))
 # Integer microdollars per million tokens. Zero means pricing is unconfirmed.
 REVIEW_INPUT_RATE = int(os.getenv("REVIEW_INPUT_RATE", "0"))
 REVIEW_OUTPUT_RATE = int(os.getenv("REVIEW_OUTPUT_RATE", "0"))
+CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000"]

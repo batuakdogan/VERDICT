@@ -1,5 +1,7 @@
 # VERDICT
 
+[Run the interactive demo](FRONTEND.md) · [Desktop review](screenshots/review.png) · [Mobile review](screenshots/mobile-review.png)
+
 An open-source AI contract review and evaluation engine in development. The local backend supports guest workspaces, private operator imports and evidence-linked retrieval. See [Document intelligence](DOCUMENTS.md) for API examples, limits and offline search. See [PLAN.md](PLAN.md) for the six-phase roadmap and [REVIEWS.md](REVIEWS.md) for playbook changes, Gemini controls and the Custom Clause Playground.
 
 VERDICT is an experimental review assistant. It does not provide legal advice.

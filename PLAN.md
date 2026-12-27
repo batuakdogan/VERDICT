@@ -37,13 +37,14 @@ Demonstrate evidence-grounded contract review in five minutes. Work autonomously
 - [x] Verify 85 automated tests and two persisted offline runs. Both matched 38 of 40 provisional labels. No live inference or claim about prompt quality.
 - [x] Saved provisional live Gemini runs 3 and 4 after separate authorization. Verified atomic cost settlement.
 - [ ] Adjudicate labels before publication.
-- [ ] Owner review before Phase 5.
+- [x] Owner approved Phase 4 and the live benchmark.
 
 ## Phase 5 · Product experience
 
-- [ ] Build one polished Next.js journey with a two-panel review, accessible highlights, policy edits, decision history and comparison. Use panels or tabs instead of separate administration dashboards.
-- [ ] Connect the UI to the Custom Clause Playground backend. Visitors select a playbook and compare two live Gemini prompts on a short fictional clause. Apply the safeguards below.
-- [ ] Time first use. Aim for 30 seconds to select a sample, 90 seconds to inspect evidence and edit policy, 60 seconds to correct a finding, 60 seconds to compare saved runs and 60 seconds to try the playground. Test keyboard, mobile and provider outage.
+- [x] Implement the [local Next.js experience](FRONTEND.md), two-way source navigation, policy recalculation, reviewer history and pending candidates.
+- [x] Connect the synthetic Playground and show the saved Gemini benchmark with separate model and pipeline metrics.
+- [x] Verify the production build, TypeScript, 90 Django tests and desktop/mobile Playwright journeys including isolation and simulated provider failure. Inspect [screenshots](screenshots/).
+- [ ] Owner review before Phase 6.
 
 ## Phase 6 · Release and open source
 

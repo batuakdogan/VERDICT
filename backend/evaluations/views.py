@@ -64,3 +64,24 @@ def nominate(request, workspace, docs, event_id):
     candidate, created = Candidate.objects.get_or_create(feedback=event)
     return JsonResponse({"id": candidate.pk, "feedback": event.pk, "status": "pending_human_verification"},
                         status=201 if created else 200)
+
+
+@require_http_methods(["GET"])
+@guest
+def activity(request, workspace, docs):
+    """Restore review state without storing guest data in the browser."""
+    from reviews.views import describe
+
+    runs = Review.objects.filter(workspace=workspace, document__isnull=False).order_by("-created_at")
+    latest = {}
+    for run in runs.select_related("document"):
+        if run.document.sample not in latest:
+            latest[run.document.sample] = {**describe(run), "findings": run.findings}
+    events = Feedback.objects.filter(review__workspace=workspace).select_related(
+        "candidate", "review__document").order_by("-created_at")
+    return JsonResponse({"latest": latest, "events": [
+        {**details(event), "candidate": hasattr(event, "candidate"),
+         "sample": event.review.document.sample if event.review.document_id else None,
+         "original": next(row for row in event.review.findings if row["rule"] == event.rule)}
+        for event in events
+    ]})

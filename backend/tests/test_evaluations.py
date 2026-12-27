@@ -315,3 +315,16 @@ def test_daily_reservations_compete_for_remaining_budget(settings):
     with ThreadPoolExecutor(max_workers=3) as pool:
         assert sum(pool.map(attempt, range(3))) == 1
     assert list(Meter.objects.values_list("used", flat=True)) == [6000, 6000]
+
+
+def test_activity_is_private_and_reset_drops_guest_cookie(runtime):
+    client, other = guest(), guest()
+    run = post(client, "playground/", **SAMPLE).json()
+    url = f"reviews/{run['id']}/feedback/payment/"
+    post(client, url, action="approve")
+    event, = client.get(API + "activity/").json()["events"]
+    assert event["original"]["status"] == "VIOLATION"
+    assert not event["candidate"]
+    assert other.get(API + "activity/").json() == {"latest": {}, "events": []}
+    assert post(client, "demo/reset/").status_code == 200
+    assert client.get(API + "activity/").status_code == 401

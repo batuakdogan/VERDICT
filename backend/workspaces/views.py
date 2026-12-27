@@ -49,3 +49,11 @@ def current(request):
     if not session:
         return JsonResponse({"error": "no_active_session"}, status=401)
     return JsonResponse(details(session))
+
+
+@never_cache
+@require_POST
+def reset(request):
+    response = JsonResponse({"status": "signed_out"})
+    response.delete_cookie(COOKIE, samesite="Strict")
+    return response

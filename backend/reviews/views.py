@@ -72,7 +72,7 @@ def playbooks(request, workspace, docs):
 def create(request, playground=False, pair=False):
     token = request.COOKIES.get(COOKIE, "")
     try:
-        fields = {"clause", "synthetic", "external_consent"} if playground else {"document"}
+        fields = {"clause", "synthetic", "external_consent"} if playground else {"document", "offline"}
         data = body(request, fields | {"playbook", "prompt"})
         policy = snapshot(data.get("playbook", "standard"))
         if pair and "prompt" in data:
@@ -89,7 +89,7 @@ def create(request, playground=False, pair=False):
                 doc = get_object_or_404(Document, workspace_id=session.pk, status="ready",
                                         pk=UUID(str(data["document"])), sample__in=SAMPLES)
                 passages = engine.retrieve(doc)
-            live = provider.live_enabled()
+            live = provider.live_enabled() and data.get("offline") is not True
             for version in versions:
                 prompt, payload, _ = provider.request_data(passages, version)
                 if engine.INJECTION.search(payload):
