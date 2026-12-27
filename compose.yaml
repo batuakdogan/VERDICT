@@ -34,6 +34,14 @@ services:
     environment:
       LOCAL_DJANGO_KEY: ${LOCAL_DJANGO_KEY:?Run python3 local_env.py}
       PGUSER: verdict_app
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      REVIEW_LIVE: ${REVIEW_LIVE:-false}
+      GEMINI_GENERATION_MODEL: ${GEMINI_GENERATION_MODEL:-gemini-3.1-flash-lite}
+      REVIEW_MONTHLY_CENTS: ${REVIEW_MONTHLY_CENTS:-0}
+      REVIEW_INPUT_RATE: ${REVIEW_INPUT_RATE:-0}
+      REVIEW_OUTPUT_RATE: ${REVIEW_OUTPUT_RATE:-0}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
       PGPASSWORD: ${LOCAL_DB_APP:?Run python3 local_env.py}
     depends_on:
       migrate:

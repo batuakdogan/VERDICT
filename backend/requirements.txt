@@ -63,6 +63,7 @@ pyasn1-modules==0.4.2
 pycparser==3.12
     # via cffi
 pydantic==2.14.4
+    # via -r backend/requirements.in
     # via google-genai
 pydantic-core==2.50.5
     # via pydantic

@@ -1,6 +1,6 @@
 # VERDICT
 
-An open-source AI contract review and evaluation engine in development. The local backend supports guest workspaces, private operator imports and evidence-linked retrieval. See [Document intelligence](DOCUMENTS.md) for API examples, limits and offline search. See [PLAN.md](PLAN.md) for the six-phase roadmap and the planned Custom Clause Playground.
+An open-source AI contract review and evaluation engine in development. The local backend supports guest workspaces, private operator imports and evidence-linked retrieval. See [Document intelligence](DOCUMENTS.md) for API examples, limits and offline search. See [PLAN.md](PLAN.md) for the six-phase roadmap and [REVIEWS.md](REVIEWS.md) for playbook changes, Gemini controls and the Custom Clause Playground.
 
 VERDICT is an experimental review assistant. It does not provide legal advice.
 
@@ -15,6 +15,7 @@ docker compose up -d --wait api
 curl -fsS http://127.0.0.1:8000/health/
 docker compose exec -T api python tests/smoke.py
 docker compose exec -T api python tests/document_smoke.py
+docker compose exec -T api python tests/review_smoke.py
 ```
 
 The smoke test creates two short-lived local guest workspaces. There is no frontend yet. If port 8000 is busy, set VERDICT_PORT in .env and adjust the host URL. The API binds only to loopback. PostgreSQL stays inside Compose. Local credentials and the development server must never be used in production.
@@ -56,7 +57,7 @@ Django opens a transaction, hashes the cookie, and sets a transaction-local Post
 
 PostgreSQL clears local settings on transaction completion. Reusing a connection cannot carry the previous visitor's scope into another transaction. The tests alternate two guests on one connection and deliberately mismatch the workspace and digest. Future tenant-owned tables need their own policies and explicit workspace filters.
 
-The migration service uses the local database administrator. The API connects as verdict_app, which cannot bypass RLS. The API has read-only access to Django's migration ledger because runserver checks migration status. The policy protects against accidental unscoped ORM queries. Arbitrary SQL execution or compromise of the trusted backend is outside that guarantee. Authenticated memberships, role management, rate limiting and production hardening are future work.
+The migration service uses the local database administrator. The API connects as verdict_app, which cannot bypass RLS. The API has read-only access to Django's migration ledger because runserver checks migration status. The policy protects against accidental unscoped ORM queries. Arbitrary SQL execution or compromise of the trusted backend is outside that guarantee. Authenticated memberships, role management and production hardening are future work.
 
 ## Supabase handoff
 

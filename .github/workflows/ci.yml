@@ -18,3 +18,4 @@ jobs:
       - run: docker compose up -d --wait api
       - run: docker compose exec -T api python tests/smoke.py
       - run: docker compose exec -T api python tests/document_smoke.py
+      - run: docker compose exec -T api python tests/review_smoke.py

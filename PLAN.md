@@ -1,6 +1,6 @@
 # VERDICT · focused MVP
 
-Demonstrate evidence-grounded contract review in five minutes. This checklist supersedes the original effort estimates. One developer with Codex, one phase per approval. The remaining four phases target 8–13 development days, excluding manual adjudication and account approvals.
+Demonstrate evidence-grounded contract review in five minutes. Work autonomously within each approved phase. Run all tests, fix failures, update technical documentation and commit locally. Stop for review after each phase. No publication without approval. Keep completion reports under 250 words and omit time estimates.
 
 ## Phase 1 · Foundation and infrastructure
 
@@ -20,33 +20,34 @@ Demonstrate evidence-grounded contract review in five minutes. This checklist su
 - [x] Segment clauses and return full or partial quotations across pages. Test repeated strings, Unicode, tabs and CRLF.
 - [x] Add exact scoped pgvector retrieval, configurable dimensions, deterministic offline mock and an opt-in Gemini adapter. The SDK was tested with a stub only. Live semantic quality remains unverified.
 - [x] Run 41 tests on PostgreSQL 17 with pgvector 1.0.0 and 0.8.2. Verify both HTTP walkthroughs and document the [API](DOCUMENTS.md). No remote database or cloud operations.
-- [ ] Owner review before Phase 3. Keep live calls off until explicitly authorized.
+- [x] Phase 2 approved. Keep live calls off until explicitly authorized.
 
-## Phase 3 · Review engine · 2–3 days
+## Phase 3 · Review engine
 
-- [ ] Implement parameterized playbooks, severity and deterministic thresholds. Use google-genai and Pydantic for interpretation. Validate statuses, quote spans and ambiguity. Separate quote presence from semantic support.
-- [ ] Add one bounded custom clause path using the same review service. Pin prompts v1 and v2 and record model, latency, tokens and estimated costs. Use saved, explicitly labeled results for demo templates.
-- [ ] Test limits and provider failures before enabling live calls. Keep synchronous requests with deadlines unless measured latency justifies a queue.
+- [x] Add versioned presets, five policy rules, structured Gemini interpretation and verified evidence with immutable guest review snapshots.
+- [x] Implement the [review and playground APIs](REVIEWS.md), prompt versions, deterministic rescoring, labeled offline fixtures, rate and cost reservations and provider failure handling.
+- [x] Run 68 local tests and all three HTTP walkthroughs. Live Gemini remains unverified. No paid calls, deployment, remote database changes or publication.
+- [ ] Owner review before Phase 4.
 
-## Phase 4 · Feedback and evaluation · 2–3 days plus human review
+## Phase 4 · Feedback and evaluation
 
 - [ ] Preserve original findings and append decisions and reasons. Create candidate cases in the temporary workspace. Never promote visitor text to the benchmark.
 - [ ] Evaluate two prompts with one CLI and a versioned set of 30 manually reviewed synthetic cases, separate from development fixtures. Report precision, recall, F1, false positive rate, citation match, human support, validity, coverage, latency and cost. Persist paired diffs.
 - [ ] Verify hand-calculated metrics and expose genuine saved runs. Keep replay fixtures separate from measured performance.
 
-## Phase 5 · Product experience · 2–4 days
+## Phase 5 · Product experience
 
 - [ ] Build one polished Next.js journey with a two-panel review, accessible highlights, policy edits, decision history and comparison. Use panels or tabs instead of separate administration dashboards.
-- [ ] Restore the Custom Clause Playground. Visitors select a playbook and compare two live Gemini prompts on a short fictional clause. Apply the safeguards below.
+- [ ] Connect the UI to the Custom Clause Playground backend. Visitors select a playbook and compare two live Gemini prompts on a short fictional clause. Apply the safeguards below.
 - [ ] Time first use. Aim for 30 seconds to select a sample, 90 seconds to inspect evidence and edit policy, 60 seconds to correct a finding, 60 seconds to compare saved runs and 60 seconds to try the playground. Test keyboard, mobile and provider outage.
 
-## Phase 6 · Release and open source · 2–3 days plus approvals
+## Phase 6 · Release and open source
 
 - [ ] Recheck model availability, prices, credits, project access and Supabase compatibility. Require explicit approval before paid activation or remote changes.
 - [ ] Deploy Next.js and Django on Cloud Run with zero minimum instances. Use Artifact Registry, Secret Manager, Cloud Logging and GitHub Actions federation. Add Cloud Tasks only for slow interactive operations and Cloud Run Jobs only for finite workloads that need them.
 - [ ] Run end-to-end checks for tenancy, abuse limits, prompt injection, expiration and cold starts. Finish license review, setup guide, screenshots, recording and release notes.
 
-## Custom Clause Playground safeguards · proposed defaults
+## Custom Clause Playground release checks
 
 - Accept one plain-text synthetic clause only, maximum 600 Unicode characters and 4 KiB request body. Restrict playbooks and model IDs server-side. No uploads, URL fetching, tools or arbitrary prompt fields.
 - Explain before submission that the clause will be sent to Google Gemini. Require explicit confirmation that the text is fictional and contains no confidential or personal data. Reject likely identifiers, secrets and multi-clause pastes. Automated checks cannot prove fictional origin.
