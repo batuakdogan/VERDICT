@@ -111,7 +111,7 @@ def create(request, playground=False, pair=False):
         results.append({**describe(run), "findings": run.findings})
     if pair:
         return JsonResponse({"results": results}, status=201)
-    return JsonResponse(describe(run), status=201)
+    return JsonResponse({**describe(run), "findings": run.findings}, status=201)
 
 
 def analyze(token, session, doc, passages, version, policy, live, ticket):
@@ -134,7 +134,8 @@ def analyze(token, session, doc, passages, version, policy, live, ticket):
     stats.update(mode=mode, model=model, parser=doc.parser if doc else "single-clause-v1")
     if live:
         stats.update(input_rate=settings.REVIEW_INPUT_RATE, output_rate=settings.REVIEW_OUTPUT_RATE)
-    facts = engine.extract(passages, analysis, mode, complete=bool(doc and doc.checksum in engine.FIXTURES))
+    facts = engine.extract(passages, analysis, mode, playground=doc is None,
+                           complete=bool(doc and doc.checksum in engine.FIXTURES))
     with transaction.atomic():
         current = resolve_guest(token)
         if not current or current.pk != session.pk:
@@ -177,4 +178,4 @@ def recalculate(request, workspace, docs, run_id):
     run = Review.objects.create(workspace=workspace, document_id=original.document_id, parent=original,
                                 policy=policy, facts=original.facts, provenance=provenance,
                                 findings=findings(policy, original.facts, provenance))
-    return JsonResponse(describe(run), status=201)
+    return JsonResponse({**describe(run), "findings": run.findings}, status=201)

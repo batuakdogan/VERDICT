@@ -102,11 +102,28 @@ def signals(topic, text):
     return {label for label, pattern in patterns[topic].items() if re.search(pattern, text, re.I)}
 
 
-def interpret(topic, matches, passages, item, method):
+def playground_sentence(source, quote):
+    """Resolve only a unique complete sentence in the original single-block input."""
+    text = source["quote"]
+    start = text.find(quote)
+    end = start + len(quote)
+    if (start < 0 or not quote.strip() or text.find(quote, start + 1) >= 0
+            or not quote.endswith((".", "!", "?"))
+            or (start and not re.search(r"[.!?]\s+$", text[:start]))
+            or (end < len(text) and not text[end].isspace())):
+        return None
+    span, = source["spans"]
+    return {**source, "quote": quote, "start": start, "end": end,
+            "spans": [{**span, "start": start, "end": end}]}
+
+
+def interpret(topic, matches, passages, item, method, playground=False):
     cited = []
     if item:
         for citation in item.citations:
             p = passages.get(citation.position)
+            if playground and topic == "liability" and p and citation.quote != p["quote"]:
+                p = playground_sentence(p, citation.quote)
             if not p or citation.quote != p["quote"]:
                 return fact("ambiguous", [], "Quotation or position rejected.", method, True)
             cited.append(p)
@@ -117,12 +134,23 @@ def interpret(topic, matches, passages, item, method):
     if len(observed) > 1 or re.search(r"does not apply|may constitute|subject to confirmation|"
                                       r"except for|unless otherwise|not capped|not limited|not governed|not required|may renew", all_text, re.I):
         return fact("ambiguous", matches, "Conflicting provisions, exclusions or conditional language.")
+    if playground and topic == "liability" and "capped" in observed:
+        # The monetary amount of insurance is not a limit on contractual damages.
+        caps = [s for s in re.split(r"(?<=[.!?])\s+", all_text)
+                if "capped" in signals(topic, s)
+                and re.search(r"\b(liability|liable|damages)\b", s, re.I)
+                and not re.search(r"\b(insurance|coverage|premium)\b", s, re.I)]
+        if len(caps) > 1 or (caps and len(re.findall(r"capped at|limited to|not exceed|cap of", caps[0], re.I)) > 1):
+            return fact("ambiguous", matches, "Multiple liability limits require review.")
+        if (not item or item.value == "capped") and (
+                not caps or (item and not any(caps[0].strip() in p["quote"] for p in cited))):
+            return fact("ambiguous", cited or matches, "The cited text does not establish a liability cap.", method)
     if item and item.value == "unknown" and cited:
         return fact("ambiguous", cited, "Unresolved interpretation with citations.", method)
     if item and item.value != "unknown":
         if item.value == "ambiguous":
             return fact("ambiguous", cited, "Interpretation requires human review.", method)
-        if (item.value not in VALUES[topic] or not all(p in matches for p in cited)
+        if (item.value not in VALUES[topic] or not all(passages[p["position"]] in matches for p in cited)
                 or item.value not in signals(topic, " ".join(p["quote"] for p in cited))):
             return fact("ambiguous", cited, "Exact text does not establish the proposed conclusion.", method)
         return fact(item.value, cited, method=method)
@@ -131,7 +159,7 @@ def interpret(topic, matches, passages, item, method):
     return fact("unknown", matches, "Cannot establish a supported interpretation.")
 
 
-def extract(passages, analysis=None, method="deterministic", complete=False):
+def extract(passages, analysis=None, method="deterministic", complete=False, *, playground=False):
     facts = {}
     for topic, pattern in TOPICS.items():
         matches = [p for p in passages.values() if re.search(pattern, p["quote"], re.I)]
@@ -142,5 +170,5 @@ def extract(passages, analysis=None, method="deterministic", complete=False):
         elif topic in ("payment", "termination"):
             facts[topic] = days(topic, matches, complete)
         else:
-            facts[topic] = interpret(topic, matches, passages, item, method)
+            facts[topic] = interpret(topic, matches, passages, item, method, playground)
     return facts

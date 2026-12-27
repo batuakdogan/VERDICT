@@ -60,6 +60,9 @@ def snapshot(name, changes=None, base=None):
     return {"name": name, "version": version(validated), "rules": validated}
 
 
+JURISDICTIONS = {"england_wales": "England and Wales", "new_york": "New York", "delaware": "Delaware"}
+
+
 def evaluate(topic, rule, fact):
     value = fact["value"]
     if value == "ambiguous":
@@ -78,7 +81,15 @@ def evaluate(topic, rule, fact):
     else:
         expected = {"liability": "capped", "renewal": "explicit"}.get(topic, rule.get("jurisdiction"))
         passed = value == expected
-        reason = f"Observed {value}. Policy requires {expected}."
+        if topic == "law":
+            reason = f"The agreement selects the law of {JURISDICTIONS[value]}."
+            reason += " This matches the policy." if passed else f" The policy requires {JURISDICTIONS[expected]}."
+        elif topic == "liability":
+            reason = ("The agreement limits liability as required." if passed
+                      else "Liability is unlimited. The policy requires a cap.")
+        else:
+            reason = ("Renewal requires explicit consent, as required by policy." if passed
+                      else "The agreement renews automatically. The policy requires explicit consent.")
     return ("COMPLIANT" if passed else "VIOLATION"), reason.strip()
 
 
@@ -89,7 +100,7 @@ def findings(policy, facts, provenance):
         "termination": f"Require at least {rules['termination']['days']} days of written notice.",
         "liability": "Specify an aggregate cap and clarify exclusions.",
         "renewal": "Require express written consent before renewal.",
-        "law": "Specify one governing jurisdiction matching " + rules["law"]["jurisdiction"] + ".",
+        "law": "Specify one governing jurisdiction matching " + JURISDICTIONS[rules["law"]["jurisdiction"]] + ".",
     }
     rows = []
     for topic, rule in rules.items():

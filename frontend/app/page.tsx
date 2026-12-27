@@ -39,6 +39,8 @@ import {
   Rule,
   Badge,
   policyText,
+  readable,
+  methodName,
   mode,
 } from "./shared";
 import { Playground, Evaluations } from "./reports";
@@ -117,30 +119,40 @@ export default function Page() {
   }
   async function init() {
     let session;
+    let fresh = false;
     try {
       session = await api("workspaces/current");
     } catch (e) {
       if ((e as Error).message !== "Session expired") throw e;
       session = await api("demo/sessions", null);
+      fresh = true;
     }
-    const [info, state] = await Promise.all([
-      api("playbooks"),
-      api("activity"),
-    ]);
-    setBooks(info.playbooks);
-    setLive(info.live_enabled);
-    setEvents(state.events);
-    await Promise.all(
-      ["saas", "nda", "service"].map(async (k) => {
-        const doc = await api("documents/samples/" + k, null);
-        let r = state.latest[k];
-        const details = await api("documents/" + doc.id);
-        if (!r) {
-          r = await api("reviews", { document: doc.id, offline: true });
-          r.findings = (await api("reviews/" + r.id + "/findings")).findings;
-        }
-        setItems((prev) => ({ ...prev, [k]: { raw: details.raw, run: r } }));
+    const activity = fresh
+      ? Promise.resolve({ latest: {}, events: [] })
+      : api("activity");
+    const primary = route().key;
+    async function loadSample(k: string) {
+      const [doc, state] = await Promise.all([
+        api("documents/samples/" + k, null),
+        activity,
+      ]);
+      const review =
+        state.latest[k] ??
+        (await api("reviews", { document: doc.id, offline: true }));
+      setItems((prev) => ({ ...prev, [k]: { raw: doc.raw, run: review } }));
+    }
+    await Promise.all([
+      api("playbooks").then((info) => {
+        setBooks(info.playbooks);
+        setLive(info.live_enabled);
       }),
+      activity.then((state) => setEvents(state.events)),
+      loadSample(primary),
+    ]);
+    await Promise.all(
+      Object.keys(titles)
+        .filter((k) => k !== primary)
+        .map(loadSample),
     );
     setTimeout(
       () => {
@@ -198,7 +210,7 @@ export default function Page() {
       const next = await api("reviews/" + run.id + "/recalculate", {
         changes: { [edit]: change },
       });
-      next.findings = (await api("reviews/" + next.id + "/findings")).findings;
+
       const current = next.findings.find((f: Finding) => f.rule === edit);
       setItems((prev) => ({ ...prev, [key]: { ...item, run: next } }));
       const msg =
@@ -296,7 +308,9 @@ export default function Page() {
               <a href="#Playground/saas">Playground</a>
               <a href="#Evaluations/saas">Evaluations</a>
             </nav>
-            <a href={github}>GitHub ↗</a>
+            <a href={github} target="_blank" rel="noopener noreferrer">
+              GitHub ↗
+            </a>
           </header>
           <section className="spread">
             <div>
@@ -329,7 +343,9 @@ export default function Page() {
           </section>
           <Research />
           <footer>
-            <a href={github}>Open source on GitHub ↗</a>
+            <a href={github} target="_blank" rel="noopener noreferrer">
+              GitHub ↗
+            </a>
             <span>Built by Batu Akdoğan</span>Experimental review assistant ·
             Not legal advice
           </footer>
@@ -557,7 +573,7 @@ export default function Page() {
                         <p>{e.reason}</p>
                         <details>
                           <summary>Original finding</summary>
-                          {e.original.explanation}
+                          {readable(e.original.explanation)}
                           <blockquote>
                             {e.original.evidence[0]?.quote}
                           </blockquote>
@@ -712,7 +728,7 @@ function RuleFields({ rule: r }: { rule: Rule }) {
           <select name="jurisdiction" defaultValue={r.jurisdiction}>
             {["england_wales", "new_york", "delaware"].map((j) => (
               <option key={j} value={j}>
-                {j.replaceAll("_", " ")}
+                {readable(j)}
               </option>
             ))}
           </select>
@@ -916,9 +932,9 @@ function Review({
                   {open && (
                     <div className="inside">
                       <small className="cap">
-                        {f.severity} severity · {f.method}
+                        {f.severity} severity · {methodName(f.method)}
                       </small>
-                      <p>{f.explanation}</p>
+                      <p>{readable(f.explanation)}</p>
                       <button className="rule" onClick={() => modify(t)}>
                         <BookOpen /> {policyText(t, run.policy.rules[t])}
                         <ChevronRight />
@@ -939,13 +955,22 @@ function Review({
                         <ShieldCheck />
                         {f.verification === "exact"
                           ? "Exact quote verified"
-                          : "Evidence: " + f.verification}
+                          : f.verification === "rejected"
+                            ? "Quotation could not be verified"
+                            : "No verified quotation"}
                       </small>
                       <h4>Suggested revision</h4>
-                      <p>{f.suggested_revision}</p>
+                      <p>{readable(f.suggested_revision)}</p>
                       {record && (
                         <div className="success">
-                          Recorded · {record.action}
+                          Recorded ·{" "}
+                          {
+                            {
+                              approve: "Approved",
+                              reject: "Rejected",
+                              correct: "Corrected",
+                            }[record.action as "approve" | "reject" | "correct"]
+                          }
                         </div>
                       )}
                       <div className="row">

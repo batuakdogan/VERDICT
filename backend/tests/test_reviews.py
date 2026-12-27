@@ -225,3 +225,59 @@ def test_no_credentials_fallback(runtime, settings, monkeypatch):
         path = start(client)
         assert client.get(API + path + "status/").json()["provenance"]["mode"] == "fixture"
         sdk.assert_not_called()
+
+
+INSURANCE = "The supplier must carry GBP 80,000 in liability insurance."
+CAP = "Total contractual liability is capped at GBP 12,000."
+
+
+@pytest.mark.parametrize("text,quote,position,verification,value", [
+    (INSURANCE + " " + CAP, CAP, 1, "exact", "capped"),
+    ("🙂 " + INSURANCE + "   " + CAP, CAP, 1, "exact", "capped"),
+    (CAP + " " + INSURANCE, CAP, 1, "exact", "capped"),
+    (INSURANCE + " " + CAP, INSURANCE, 1, "exact", "ambiguous"),
+    (INSURANCE + " " + CAP, CAP.replace("12", "80"), 1, "rejected", "ambiguous"),
+    (INSURANCE + " " + CAP, CAP, 2, "rejected", "ambiguous"),
+    (CAP + " " + CAP, CAP, 1, "rejected", "ambiguous"),
+    (INSURANCE + " " + CAP, "capped at GBP 12,000.", 1, "rejected", "ambiguous"),
+    (CAP + " Liability is unlimited.", CAP, 1, "exact", "ambiguous"),
+    ("Liability insurance is capped at GBP 80,000.", "Liability insurance is capped at GBP 80,000.",
+     1, "exact", "ambiguous"),
+])
+def test_playground_citations(text, quote, position, verification, value):
+    from reviews.views import sample_clause
+    passages = sample_clause({**CUSTOM, "clause": text})
+    blank = {"value": "unknown", "citations": []}
+    response = provider.Analysis.model_validate({
+        "liability": {"value": "capped", "citations": [{"position": position, "quote": quote}]},
+        "law": blank, "renewal": blank,
+    })
+    result = engine.extract(passages, response, "gemini", playground=True)["liability"]
+    assert (result["verification"], result["value"]) == (verification, value)
+    for evidence in result["evidence"]:
+        assert text[evidence["start"]:evidence["end"]] == evidence["quote"]
+        assert evidence["spans"][0]["start"] == evidence["start"]
+        assert evidence["spans"][0]["end"] == evidence["end"]
+
+
+def test_two_distinct_caps_are_not_resolved_by_one_quote():
+    test_playground_citations(CAP + " " + CAP.replace("12", "80"), CAP, 1, "exact", "ambiguous")
+
+
+def test_realistic_mock_prompt_pair(runtime, fake_live):
+    text = INSURANCE + " " + CAP
+    unknown = {"value": "unknown", "citations": []}
+    fake_live.return_value = SimpleNamespace(
+        usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=20, thoughts_token_count=0),
+        candidates=[SimpleNamespace(finish_reason="STOP")],
+        text=json.dumps({"liability": {"value": "capped", "citations": [{"position": 1, "quote": CAP}]},
+                         "renewal": unknown, "law": unknown}),
+    )
+    pair = send(guest(), "playground/compare/", **(CUSTOM | {"clause": text})).json()["results"]
+    assert [run["provenance"]["prompt"] for run in pair] == ["v1", "v2"]
+    for run in pair:
+        assert run["provenance"]["mode"] == "gemini"
+        row = next(r for r in run["findings"] if r["rule"] == "liability")
+        assert row["status"] == "COMPLIANT" and row["verification"] == "exact"
+        evidence, = row["evidence"]
+        assert text[evidence["start"]:evidence["end"]] == CAP

@@ -6,6 +6,8 @@ import {
   Badge,
   mode,
   money,
+  readable,
+  methodName,
   Policy,
   rules,
   Run,
@@ -26,9 +28,10 @@ function example(id: string) {
   return manifest.find((m) => m.id === id)!;
 }
 function raw(row: Case["after"]) {
-  return (row.model_output as Record<string, { value: string }> | null)?.[
-    row.rule
-  ]?.value?.replaceAll("_", " ");
+  const value = (
+    row.model_output as Record<string, { value: string }> | null
+  )?.[row.rule]?.value;
+  return value && readable(value).replaceAll("_", " ");
 }
 function Comparison({ item }: { item: Case }) {
   const m = example(item.id);
@@ -53,7 +56,8 @@ function Comparison({ item }: { item: Case }) {
               <Badge s={r.prediction} />
             </div>
             <small>
-              {r.method} · {r.exact ? "Quote verified" : "No verified quote"}
+              {methodName(r.method)} ·{" "}
+              {r.exact ? "Quote verified" : "No verified quote"}
             </small>
             <p>{r.evidence.join(" ")}</p>
             <small>
@@ -227,17 +231,7 @@ export function Playground({
         external_consent: true,
         playbook: book,
       });
-      save(
-        pair
-          ? result.results
-          : [
-              {
-                ...result,
-                findings: (await api("reviews/" + result.id + "/findings"))
-                  .findings,
-              },
-            ],
-      );
+      save(pair ? result.results : [result]);
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -350,7 +344,8 @@ export function Playground({
               {r.provenance.prompt} · {mode(r)}
             </h3>
             <small>
-              {r.provenance.error || ""} {r.provenance.latency_ms} ms ·{" "}
+              {r.provenance.error ? "Live analysis unavailable · " : ""}{" "}
+              {r.provenance.latency_ms} ms ·{" "}
               {money(r.provenance.estimated_micro_usd)}
             </small>
             {r.findings.map((f) => (
@@ -358,7 +353,7 @@ export function Playground({
                 <summary>
                   {rules[f.rule]} <Badge s={f.status} />
                 </summary>
-                {f.explanation}
+                {readable(f.explanation)}
                 {f.evidence.map((e) => (
                   <blockquote key={e.start}>{e.quote}</blockquote>
                 ))}

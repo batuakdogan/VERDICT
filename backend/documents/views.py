@@ -57,7 +57,7 @@ def select(request, workspace, docs, key):
     if request.META.get("CONTENT_LENGTH") not in (None, "", "0"):
         raise ValueError("This endpoint accepts a sample ID only.")
     doc, created = import_sample(workspace, key, provider(guest=True))
-    return JsonResponse(summary(doc), status=201 if created else 200)
+    return JsonResponse({**summary(doc), "raw": doc.raw}, status=201 if created else 200)
 
 
 @require_GET

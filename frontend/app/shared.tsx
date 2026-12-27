@@ -137,3 +137,21 @@ export async function api(path: string, data?: unknown) {
     );
   return json;
 }
+
+export function readable(text: string) {
+  return text
+    .replaceAll("england_wales", "England and Wales")
+    .replaceAll("new_york", "New York")
+    .replaceAll("delaware", "Delaware");
+}
+export function methodName(method: string) {
+  return (
+    (
+      {
+        fixture: "Saved example",
+        deterministic: "Policy rules",
+        gemini: "Gemini analysis",
+      } as Record<string, string>
+    )[method] ?? "Review"
+  );
+}

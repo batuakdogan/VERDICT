@@ -101,12 +101,26 @@ for (const mobile of [false, true])
         ),
       ).toBeVisible();
     }
-    const other = await browser.newPage();
+    const otherContext = await browser.newContext();
+    const other = await otherContext.newPage();
     await other.goto("/#Review/saas");
     await expect(other.locator("#f-payment")).toContainText("Violation");
     await other.goto("/#Review%20History/saas");
     await expect(other.getByText(/No decisions yet/)).toBeVisible();
-    await other.close();
+    for (const [client, days, count] of [
+      [page, 60, 1],
+      [other, 30, 0],
+    ] as const) {
+      const state = await client.evaluate(async () =>
+        (await fetch("/api/v1/activity")).json(),
+      );
+      expect(state.latest.saas.policy.rules.payment.days).toBe(days);
+      expect(state.events).toHaveLength(count);
+      expect(
+        state.events.filter((e: { candidate: boolean }) => e.candidate),
+      ).toHaveLength(count);
+    }
+    await otherContext.close();
     await page.route("**/api/v1/playground", (route) =>
       route.fulfill({ status: 503, json: { error: "Provider unavailable" } }),
     );
