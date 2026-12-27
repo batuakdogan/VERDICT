@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 from collections import Counter
 from io import StringIO
@@ -250,3 +251,67 @@ def test_daily_budget_is_atomic(settings):
     with pytest.raises(LimitExceeded):
         reserve_budget(1000)
     assert list(Meter.objects.values_list("used", flat=True)) == [9000, 9000]
+
+
+def test_reconciliation_concurrent_and_uncertain(live_stub):
+    from concurrent.futures import ThreadPoolExecutor
+    from django.db import connections
+    from reviews.models import Meter
+    from reviews.limits import reconcile, reserve_budget
+
+    ticket = reserve_budget(20480)
+    stats = live_stub.return_value[1]
+    for change in ({"attempts": 2}, {"error": "timeout"}, {"input_tokens": None},
+                   {"estimated_micro_usd": None}, {"output_tokens": 0}):
+        assert reconcile(ticket, stats | change) == 0
+
+    def settle(_):
+        try:
+            return reconcile(ticket, stats)
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert sum(pool.map(settle, range(4))) == 10200
+    assert reconcile(ticket, stats, 1) == 10200
+    assert reconcile(ticket, stats, 2) == 0
+    assert list(Meter.objects.filter(used__gt=0).values_list("used", flat=True)) == [80, 80]
+
+
+@patch("reviews.limits.timezone.now", return_value=datetime.fromisoformat("2026-12-10T10:00:00+00:00"))
+def test_reconciliation_rolls_back_both_meters(clock, live_stub):
+    from reviews.limits import reconcile, reserve_budget
+    from reviews.models import Meter
+
+    ticket = reserve_budget(10240)
+    # Simulate a missing counter after the daily update, then recover and retry.
+    month = Meter.objects.get(expires_at=ticket[2])
+    Meter.objects.filter(pk=month.pk).update(used=0)
+    with pytest.raises(RuntimeError):
+        reconcile(ticket, live_stub.return_value[1])
+    assert Meter.objects.get(expires_at=ticket[1]).used == 10240
+    Meter.objects.filter(pk=month.pk).update(used=10240)
+    assert reconcile(ticket, live_stub.return_value[1]) == 10200
+
+
+def test_daily_reservations_compete_for_remaining_budget(settings):
+    from concurrent.futures import ThreadPoolExecutor
+    from django.db import connections
+    from reviews.limits import LimitExceeded, reserve_budget
+    from reviews.models import Meter
+
+    settings.REVIEW_DAILY_CENTS = 1
+    settings.REVIEW_MONTHLY_CENTS = 10
+
+    def attempt(_):
+        try:
+            reserve_budget(6000)
+            return True
+        except LimitExceeded:
+            return False
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        assert sum(pool.map(attempt, range(3))) == 1
+    assert list(Meter.objects.values_list("used", flat=True)) == [6000, 6000]

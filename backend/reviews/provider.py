@@ -88,11 +88,12 @@ class Gemini:
                     except errors.APIError as exc:
                         if exc.code not in (429, 500, 502, 503, 504) or attempt + 1 == ATTEMPTS:
                             raise
-                        time.sleep(0.25)
+                        time.sleep(65 if exc.code == 429 else 1)
                 usage = response.usage_metadata
                 if usage and usage.prompt_token_count is not None and usage.candidates_token_count is not None:
                     inputs = usage.prompt_token_count
                     outputs = usage.candidates_token_count + (usage.thoughts_token_count or 0)
+                    outputs = max(outputs, (getattr(usage, "total_token_count", None) or 0) - inputs)
                     stats.update(input_tokens=inputs, output_tokens=outputs,
                                  estimated_micro_usd=cost(inputs, outputs))
                 if not response.candidates or response.candidates[0].finish_reason != "STOP":

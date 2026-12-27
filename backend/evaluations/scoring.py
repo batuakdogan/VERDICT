@@ -1,4 +1,6 @@
 """Pure scoring. Null means the metric has no denominator."""
+from math import ceil
+
 ALERTS = {"VIOLATION", "MISSING_CLAUSE"}
 
 
@@ -43,6 +45,8 @@ def summarize(rows):
         "semantic_support": {"human_ratings": 0, "rate": None},
         "known_micro_usd": sum(costs), "unknown_cost_cases": len(model) - len(costs),
         "retry_cases": sum(r["attempts"] > 1 for r in model),
+        "p95_inference_ms": sorted(latencies)[ceil(0.95 * len(latencies)) - 1] if latencies else None,
+        "released_micro_usd": sum(r.get("released_micro_usd", 0) for r in model),
         "mean_inference_ms": ratio(sum(latencies), len(latencies)),
         "input_tokens_known": sum(r["input_tokens"] or 0 for r in model),
         "output_tokens_known": sum(r["output_tokens"] or 0 for r in model),

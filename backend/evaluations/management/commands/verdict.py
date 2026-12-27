@@ -8,7 +8,7 @@ from documents.embeddings import EmbeddingError, provider as embedder
 from evaluations import dataset, runner
 from evaluations.models import EvaluationRun, EvidenceRating
 from reviews import provider
-from reviews.limits import LimitExceeded, reserve_budget
+from reviews.limits import LimitExceeded, reconcile, reserve_budget
 
 
 def smoke(approve):
@@ -18,7 +18,7 @@ def smoke(approve):
     embedding = embedder()
     if embedding.mode != "gemini":
         raise ValueError("Select EMBEDDING_MODE=gemini")
-    reserve_budget(3 * provider.ATTEMPTS * provider.cost(provider.INPUT_LIMIT, provider.OUTPUT_LIMIT)
+    ticket = reserve_budget(3 * provider.ATTEMPTS * provider.cost(provider.INPUT_LIMIT, provider.OUTPUT_LIMIT)
                    + (rate * 1024 + 999999) // 1000000)
     text = "Liability is capped at GBP 100."
     vector = embedding.embed(text)
@@ -30,6 +30,7 @@ def smoke(approve):
             c.position == 1 and c.quote == text for c in result.liability.citations
         ):
             raise CommandError(f"Generation smoke failed: {label} {version}")
+        reconcile(ticket, stats, len(results))
         results.append({"step": label, "prompt": version, "hash": digest, "stats": stats,
                         "result": result.model_dump()})
     return {"generation": settings.GEMINI_GENERATION_MODEL, "results": results,

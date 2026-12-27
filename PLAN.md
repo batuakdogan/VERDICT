@@ -35,7 +35,8 @@ Demonstrate evidence-grounded contract review in five minutes. Work autonomously
 - [x] Create 40 held-out synthetic cases and 10 development cases across five rules. All labels are pending human verification.
 - [x] Implement [evaluation, export and regression comparison](EVALUATION.md), human support ratings, independent playground results, spend preflight and an opt-in Gemini smoke test.
 - [x] Verify 85 automated tests and two persisted offline runs. Both matched 38 of 40 provisional labels. No live inference or claim about prompt quality.
-- [ ] Before publication, adjudicate labels and authorize live runs separately. No remote Supabase changes, publication or paid calls during Phase 4.
+- [x] Saved provisional live Gemini runs 3 and 4 after separate authorization. Verified atomic cost settlement.
+- [ ] Adjudicate labels before publication.
 - [ ] Owner review before Phase 5.
 
 ## Phase 5 · Product experience

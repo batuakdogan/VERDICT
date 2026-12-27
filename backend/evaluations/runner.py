@@ -1,4 +1,5 @@
 import hashlib
+import time
 from collections import Counter
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -7,7 +8,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from reviews import engine, policies, provider
-from reviews.limits import reserve_budget
+from reviews.limits import reconcile, reserve_budget
 
 from . import dataset, scoring
 from .models import CaseResult, EvaluationRun, EvidenceRating
@@ -88,18 +89,25 @@ def evaluate_case(case, config):
     return row
 
 
-def run(name, prompt, live=False, approved_micro_usd=None):
+def run(name, prompt, live=False, approved_micro_usd=None, interval=0):
     cases = dataset.load(name)
     config = configuration(name, cases, prompt, live)
     if live:
         budget = config["live_projection"]["maximum_micro_usd"]
         if not provider.live_enabled() or not budget or approved_micro_usd != budget:
             raise ValueError("Live configuration or exact dry-run approval missing")
-        reserve_budget(budget)
+        ticket = reserve_budget(budget)
+        config["interval_seconds"] = interval
     record = EvaluationRun.objects.create(config=config)
     results = []
+    index = 0
     for case in cases:
+        if live and index and interval and case["rule"] in engine.VALUES:
+            time.sleep(interval)
         result = evaluate_case(case, config)
+        if result["model_requested"]:
+            result["released_micro_usd"] = reconcile(ticket, result, index) if result["valid"] else 0
+            index += 1
         CaseResult.objects.create(run=record, case_id=case["id"], result=result)
         results.append(result)
     record.summary = scoring.summarize(results)

@@ -17,7 +17,7 @@ from workspaces.sessions import resolve_guest
 from workspaces.views import COOKIE
 
 from . import engine, provider
-from .limits import LimitExceeded, reserve
+from .limits import LimitExceeded, reconcile, reserve
 from .models import Review
 from .policies import PRESETS, findings, snapshot
 
@@ -96,16 +96,16 @@ def create(request, playground=False, pair=False):
                     raise ValueError
                 if live and len((prompt + payload).encode()) + 2048 > provider.INPUT_LIMIT:
                     return error("Input exceeds the inference limit.", 413)
-            for _ in versions:
-                reserve(session, request.META.get("REMOTE_ADDR"), playground, live)
+            tickets = [reserve(session, request.META.get("REMOTE_ADDR"), playground, live)
+                       for _ in versions]
     except (KeyError, ValueError, TypeError, RecursionError):
         return error("Invalid request. Use an approved sample or one short fictional clause with consent.")
     except LimitExceeded:
         return error("Request or inference budget exhausted.", 429)
 
     results = []
-    for version in versions:
-        run = analyze(token, session, doc, passages, version, policy, live)
+    for version, ticket in zip(versions, tickets):
+        run = analyze(token, session, doc, passages, version, policy, live, ticket)
         if run is None:
             return error("session_expired", 401)
         results.append({**describe(run), "findings": run.findings})
@@ -114,7 +114,7 @@ def create(request, playground=False, pair=False):
     return JsonResponse(describe(run), status=201)
 
 
-def analyze(token, session, doc, passages, version, policy, live):
+def analyze(token, session, doc, passages, version, policy, live, ticket):
     prompt, payload, digest = provider.request_data(passages, version)
     stats = {"prompt": version, "prompt_hash": digest, "attempts": 0,
              "input_tokens": 0, "output_tokens": 0, "latency_ms": 0, "estimated_micro_usd": 0,
@@ -124,6 +124,7 @@ def analyze(token, session, doc, passages, version, policy, live):
         analysis, telemetry = provider.generator().generate(prompt, payload)
         stats.update(telemetry, requested_model=settings.GEMINI_GENERATION_MODEL)
     if analysis:
+        reconcile(ticket, stats)
         stats["original_output"] = analysis.model_dump()
         mode, model = "gemini", settings.GEMINI_GENERATION_MODEL
     elif doc and (analysis := engine.fixture(doc.checksum, passages)):
