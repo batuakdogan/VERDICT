@@ -4,6 +4,8 @@ An open-source AI contract review and evaluation engine in development. The loca
 
 VERDICT is an experimental review assistant. It does not provide legal advice.
 
+See [Evaluation and feedback](EVALUATION.md) for the benchmark CLI, metric definitions, reviewer history and Gemini preflight.
+
 ## Start locally
 
 Install Docker with Compose v2. From the repository root, run the following commands. The first build downloads images and Python packages. Run the Python 3 helper once to generate an ignored .env file. Keep it with the database volume. No cloud account is needed.

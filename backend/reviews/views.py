@@ -53,7 +53,8 @@ def sample_clause(data):
 
 def describe(run):
     return {"id": run.pk, "document": run.document_id, "parent": run.parent_id,
-            "created_at": run.created_at, "policy": run.policy, "provenance": run.provenance,
+            "created_at": run.created_at, "policy": run.policy,
+            "provenance": {k: v for k, v in run.provenance.items() if k != "original_output"},
             "status": "complete" if not run.provenance.get("error") else "degraded"}
 
 
@@ -68,13 +69,15 @@ def playbooks(request, workspace, docs):
 
 @never_cache
 @require_POST
-def create(request, playground=False):
+def create(request, playground=False, pair=False):
     token = request.COOKIES.get(COOKIE, "")
     try:
         fields = {"clause", "synthetic", "external_consent"} if playground else {"document"}
         data = body(request, fields | {"playbook", "prompt"})
         policy = snapshot(data.get("playbook", "standard"))
-        version = data.get("prompt", "v1")
+        if pair and "prompt" in data:
+            raise ValueError
+        versions = ("v1", "v2") if pair else (data.get("prompt", "v1"),)
         with transaction.atomic():
             session = resolve_guest(token)
             if not session:
@@ -86,18 +89,33 @@ def create(request, playground=False):
                 doc = get_object_or_404(Document, workspace_id=session.pk, status="ready",
                                         pk=UUID(str(data["document"])), sample__in=SAMPLES)
                 passages = engine.retrieve(doc)
-            prompt, payload, digest = provider.request_data(passages, version)
-            if engine.INJECTION.search(payload):
-                raise ValueError
             live = provider.live_enabled()
-            if live and len((prompt + payload).encode()) + 2048 > provider.INPUT_LIMIT:
-                return error("Input exceeds the inference limit.", 413)
-            reserve(session, request.META.get("REMOTE_ADDR"), playground, live)
+            for version in versions:
+                prompt, payload, _ = provider.request_data(passages, version)
+                if engine.INJECTION.search(payload):
+                    raise ValueError
+                if live and len((prompt + payload).encode()) + 2048 > provider.INPUT_LIMIT:
+                    return error("Input exceeds the inference limit.", 413)
+            for _ in versions:
+                reserve(session, request.META.get("REMOTE_ADDR"), playground, live)
     except (KeyError, ValueError, TypeError, RecursionError):
         return error("Invalid request. Use an approved sample or one short fictional clause with consent.")
     except LimitExceeded:
         return error("Request or inference budget exhausted.", 429)
 
+    results = []
+    for version in versions:
+        run = analyze(token, session, doc, passages, version, policy, live)
+        if run is None:
+            return error("session_expired", 401)
+        results.append({**describe(run), "findings": run.findings})
+    if pair:
+        return JsonResponse({"results": results}, status=201)
+    return JsonResponse(describe(run), status=201)
+
+
+def analyze(token, session, doc, passages, version, policy, live):
+    prompt, payload, digest = provider.request_data(passages, version)
     stats = {"prompt": version, "prompt_hash": digest, "attempts": 0,
              "input_tokens": 0, "output_tokens": 0, "latency_ms": 0, "estimated_micro_usd": 0,
              "engine": "review-v1", "document_version": doc.checksum if doc else None}
@@ -106,6 +124,7 @@ def create(request, playground=False):
         analysis, telemetry = provider.generator().generate(prompt, payload)
         stats.update(telemetry, requested_model=settings.GEMINI_GENERATION_MODEL)
     if analysis:
+        stats["original_output"] = analysis.model_dump()
         mode, model = "gemini", settings.GEMINI_GENERATION_MODEL
     elif doc and (analysis := engine.fixture(doc.checksum, passages)):
         mode, model = "fixture", "synthetic-fixture-v1"
@@ -118,10 +137,10 @@ def create(request, playground=False):
     with transaction.atomic():
         current = resolve_guest(token)
         if not current or current.pk != session.pk:
-            return error("session_expired", 401)
+            return None
         run = Review.objects.create(workspace_id=current.pk, document=doc, facts=facts,
                                     policy=policy, provenance=stats, findings=findings(policy, facts, stats))
-    return JsonResponse(describe(run), status=201)
+    return run
 
 
 @require_GET

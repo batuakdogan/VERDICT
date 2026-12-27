@@ -38,6 +38,10 @@ def reserve(session, ip, playground, live):
     charge(f"{category}:{session.pk}", 1, 4 if playground else 20, session.expires_at)
     charge(f"{category}:{ip}:{hour}", 1, 10 if playground else 60, hour + timedelta(hours=1))
     if live:
-        next_month = (hour.replace(day=1, hour=0) + timedelta(days=32)).replace(day=1)
-        charge(f"generation:{next_month}", ATTEMPTS * cost(INPUT_LIMIT, OUTPUT_LIMIT),
-               settings.REVIEW_MONTHLY_CENTS * 10000, next_month)
+        reserve_budget(ATTEMPTS * cost(INPUT_LIMIT, OUTPUT_LIMIT))
+
+
+def reserve_budget(micro_usd):
+    hour = timezone.now().replace(minute=0, second=0, microsecond=0)
+    next_month = (hour.replace(day=1, hour=0) + timedelta(days=32)).replace(day=1)
+    charge(f"generation:{next_month}", micro_usd, settings.REVIEW_MONTHLY_CENTS * 10000, next_month)

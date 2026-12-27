@@ -27,13 +27,16 @@ Demonstrate evidence-grounded contract review in five minutes. Work autonomously
 - [x] Add versioned presets, five policy rules, structured Gemini interpretation and verified evidence with immutable guest review snapshots.
 - [x] Implement the [review and playground APIs](REVIEWS.md), prompt versions, deterministic rescoring, labeled offline fixtures, rate and cost reservations and provider failure handling.
 - [x] Run 68 local tests and all three HTTP walkthroughs. Live Gemini remains unverified. No paid calls, deployment, remote database changes or publication.
-- [ ] Owner review before Phase 4.
+- [x] Phase 3 approved.
 
 ## Phase 4 · Feedback and evaluation
 
-- [ ] Preserve original findings and append decisions and reasons. Create candidate cases in the temporary workspace. Never promote visitor text to the benchmark.
-- [ ] Evaluate two prompts with one CLI and a versioned set of 30 manually reviewed synthetic cases, separate from development fixtures. Report precision, recall, F1, false positive rate, citation match, human support, validity, coverage, latency and cost. Persist paired diffs.
-- [ ] Verify hand-calculated metrics and expose genuine saved runs. Keep replay fixtures separate from measured performance.
+- [x] Preserve original findings and append reviewer decisions and reasons. Keep explicitly nominated corrections isolated from the benchmark.
+- [x] Create 40 held-out synthetic cases and 10 development cases across five rules. All labels are pending human verification.
+- [x] Implement [evaluation, export and regression comparison](EVALUATION.md), human support ratings, independent playground results, spend preflight and an opt-in Gemini smoke test.
+- [x] Verify 85 automated tests and two persisted offline runs. Both matched 38 of 40 provisional labels. No live inference or claim about prompt quality.
+- [ ] Before publication, adjudicate labels and authorize live runs separately. No remote Supabase changes, publication or paid calls during Phase 4.
+- [ ] Owner review before Phase 5.
 
 ## Phase 5 · Product experience
 

@@ -3,6 +3,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("playground/compare/", views.create, {"playground": True, "pair": True}),
     path("playbooks/", views.playbooks),
     path("reviews/", views.create),
     path("playground/", views.create, {"playground": True}),

@@ -4,7 +4,7 @@ import os
 SECRET_KEY = os.environ["LOCAL_DJANGO_KEY"]
 DEBUG = False
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
-INSTALLED_APPS = ["workspaces", "documents", "reviews"]
+INSTALLED_APPS = ["workspaces", "documents", "reviews", "evaluations"]
 ROOT_URLCONF = "config.urls"
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
