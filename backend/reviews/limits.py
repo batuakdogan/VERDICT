@@ -4,7 +4,7 @@ import hmac
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import connection
+from django.db import connection, transaction
 from django.utils import timezone
 
 from .provider import ATTEMPTS, INPUT_LIMIT, OUTPUT_LIMIT, cost
@@ -41,7 +41,10 @@ def reserve(session, ip, playground, live):
         reserve_budget(ATTEMPTS * cost(INPUT_LIMIT, OUTPUT_LIMIT))
 
 
+@transaction.atomic
 def reserve_budget(micro_usd):
     hour = timezone.now().replace(minute=0, second=0, microsecond=0)
     next_month = (hour.replace(day=1, hour=0) + timedelta(days=32)).replace(day=1)
+    tomorrow = hour.replace(hour=0) + timedelta(days=1)
+    charge(f"daily:{tomorrow}", micro_usd, settings.REVIEW_DAILY_CENTS * 10000, tomorrow)
     charge(f"generation:{next_month}", micro_usd, settings.REVIEW_MONTHLY_CENTS * 10000, next_month)

@@ -64,6 +64,7 @@ No cloud variables are required offline. Before any authorized live test, verify
 | REVIEW_LIVE | true |
 | GEMINI_API_KEY | Authorized Google AI Studio key |
 | GEMINI_GENERATION_MODEL | Approved generation model, default gemini-3.1-flash-lite |
+| REVIEW_DAILY_CENTS | UTC daily cap in US cents, default 60 |
 | REVIEW_MONTHLY_CENTS | Positive local spending ceiling in US cents |
 | REVIEW_INPUT_RATE, REVIEW_OUTPUT_RATE | Current positive integer microdollars per million input and billed output tokens |
 | EMBEDDING_MODE | gemini for smoke only |
@@ -79,12 +80,12 @@ docker compose run --rm -e REVIEW_INPUT_RATE -e REVIEW_OUTPUT_RATE -e GEMINI_GEN
 
 The standard projection includes 24 categorical requests and at most two attempts per request. Each reserves up to 8192 input and 2048 output tokens, rounding up per attempt. Multiply the per-attempt maximum by 48. Numeric cases cost zero model tokens. Verify the displayed model, dataset and amount before authorizing each run. The monthly counter is shared with interactive generation. Reservations are conservative and retained after failures. Known costs use reported prompt tokens and output including thinking, rounded up to microdollars. Unknowns and retries are counted separately. Provider charges for failed attempts may be unavailable. Average latency uses measured model calls including retry time and excludes unmeasured cases. No account-wide billing guarantee is implied.
 
-Only after explicit authorization, use this shell helper with the variables exported. The smoke command sends a single synthetic sentence to generation and embeddings, checks the returned fact and exact quote, then verifies vector dimensions. It reserves generation capacity plus an allowance for 1024 embedding tokens. The full benchmark uses generation only. Replace APPROVED_AMOUNT with the exact configured maximum from the dry run. Live runs require both flags and valid settings.
+Only after explicit authorization, use this shell helper with the variables exported. The smoke command sends the same synthetic sentence to three generation calls and one embedding call, checks the returned fact and exact quote, then verifies vector dimensions. It reserves three generation calls plus an allowance for 1024 embedding tokens. The full benchmark uses generation only. Replace APPROVED_AMOUNT with the exact configured maximum from the dry run. Live runs require both flags and valid settings.
 
 ```sh
 verdict_operator() {
   docker compose run --rm -e REVIEW_LIVE -e GEMINI_API_KEY -e GEMINI_GENERATION_MODEL \
-    -e REVIEW_MONTHLY_CENTS -e REVIEW_INPUT_RATE -e REVIEW_OUTPUT_RATE \
+    -e REVIEW_DAILY_CENTS -e REVIEW_MONTHLY_CENTS -e REVIEW_INPUT_RATE -e REVIEW_OUTPUT_RATE \
     -e EMBEDDING_MODE -e GEMINI_EMBEDDING_MODEL -e EMBEDDING_DIMENSIONS -e EMBEDDING_INPUT_RATE \
     migrate verdict "$@"
 }
@@ -122,3 +123,17 @@ Offline runs 1 and 2 used the standard split with v1 and v2 selected. Both match
 - **law-08** returned a violation because the text names New York courts. The proposed label is insufficient evidence because a forum clause alone does not select governing law.
 
 No model accuracy or human support rate was measured. Do not tune a prompt against these held-out examples.
+
+## Local Gemini preflight
+
+Enter the key only in the ignored root .env. Keep REVIEW_LIVE=false and EMBEDDING_MODE=mock at rest. For an explicitly authorized smoke test only, the following one-shot command reads .env and overrides these flags for the operator container. Do not enable live generation for the running web API just to test the SDK.
+
+```sh
+docker compose run --rm --env-from-file .env -e REVIEW_LIVE=true -e EMBEDDING_MODE=gemini migrate verdict smoke --confirm-live
+```
+
+No restart is required for this command. To apply updated settings to the web service use docker compose up -d --force-recreate api. REVIEW_LIVE=false stops new generation calls after recreation. Existing calls may finish. Credentials remain server-side. The smoke test makes one embedding request, one v1 analysis and two independent analyses of the same clause with v1 and v2. Results are compared without declaring a winner.
+
+[Google standard text prices](https://ai.google.dev/gemini-api/docs/pricing) used for planning are $0.25 input and $1.50 output per million Gemini 3.1 Flash-Lite tokens and $0.20 per million Gemini Embedding 2 text tokens. Assuming 1,000 input and 300 billed output tokens per generation and 30 embedding tokens, the smoke estimate is $0.002106. Two standard runs use 48 generations for $0.0336 under the same assumption. Actual bills depend on token usage and retries. Conservative reservations are $0.030925 and $0.49152 respectively, before credits. Both fit the initial $0.60 UTC daily and $5 calendar-month caps on a fresh meter. Atomic reservations cover API generation, operator runs, smoke and private embedding imports sharing this database and local secret. Counters are not provider-side billing caps.
+
+For public testing start with four playground calls per session and ten per IP per UTC hour, two calls per pair. Reduce sample limits from 20/60 to 5/15 before public exposure. Verify trusted proxy configuration first. The input guard estimates token usage using byte lengths and schema allowance. The output cap is 2048 tokens. Generation permits one transient retry. Embedding retries are disabled. Approved samples have labeled hand-authored fixtures, not a cache of live results. Arbitrary clauses use deterministic fallback. Quota denials return 429.

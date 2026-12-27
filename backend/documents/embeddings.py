@@ -31,7 +31,7 @@ class Provider:
         prompt = "task: search result | query: " if query else "title: Contract | text: "
         try:
             with genai.Client(api_key=os.environ["GEMINI_API_KEY"],
-                              http_options=types.HttpOptions(timeout=15000)) as client:
+                              http_options=types.HttpOptions(timeout=15000, retry_options=types.HttpRetryOptions(attempts=1))) as client:
                 result = client.models.embed_content(
                     model=self.model, contents=prompt + text,
                     config=types.EmbedContentConfig(output_dimensionality=self.dimensions),

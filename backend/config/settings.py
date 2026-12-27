@@ -30,6 +30,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 REVIEW_LIVE = os.getenv("REVIEW_LIVE") == "true"
 GEMINI_GENERATION_MODEL = os.getenv("GEMINI_GENERATION_MODEL", "gemini-3.1-flash-lite")
+REVIEW_DAILY_CENTS = int(os.getenv("REVIEW_DAILY_CENTS", "60"))
 REVIEW_MONTHLY_CENTS = int(os.getenv("REVIEW_MONTHLY_CENTS", "0"))
 # Integer microdollars per million tokens. Zero means pricing is unconfirmed.
 REVIEW_INPUT_RATE = int(os.getenv("REVIEW_INPUT_RATE", "0"))

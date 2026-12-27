@@ -18,17 +18,22 @@ def smoke(approve):
     embedding = embedder()
     if embedding.mode != "gemini":
         raise ValueError("Select EMBEDDING_MODE=gemini")
-    reserve_budget(provider.ATTEMPTS * provider.cost(provider.INPUT_LIMIT, provider.OUTPUT_LIMIT)
+    reserve_budget(3 * provider.ATTEMPTS * provider.cost(provider.INPUT_LIMIT, provider.OUTPUT_LIMIT)
                    + (rate * 1024 + 999999) // 1000000)
     text = "Liability is capped at GBP 100."
-    prompt, payload, _ = provider.request_data({1: {"quote": text}}, "v1")
-    result, stats = provider.generator().generate(prompt, payload)
-    if not result or result.liability.value != "capped" or not any(
-        c.position == 1 and c.quote == text for c in result.liability.citations
-    ):
-        raise CommandError("Generation smoke failed")
     vector = embedding.embed(text)
-    return {"generation": settings.GEMINI_GENERATION_MODEL, "stats": stats,
+    results = []
+    for label, version in (("analysis", "v1"), ("comparison", "v1"), ("comparison", "v2")):
+        prompt, payload, digest = provider.request_data({1: {"quote": text}}, version)
+        result, stats = provider.generator().generate(prompt, payload)
+        if not result or result.liability.value != "capped" or not any(
+            c.position == 1 and c.quote == text for c in result.liability.citations
+        ):
+            raise CommandError(f"Generation smoke failed: {label} {version}")
+        results.append({"step": label, "prompt": version, "hash": digest, "stats": stats,
+                        "result": result.model_dump()})
+    return {"generation": settings.GEMINI_GENERATION_MODEL, "results": results,
+            "comparison_equal": results[1]["result"] == results[2]["result"],
             "embedding": embedding.model, "dimensions": len(vector)}
 
 

@@ -229,4 +229,24 @@ def test_smoke_without_external_services(live_stub, settings, monkeypatch):
         live_stub.assert_not_called()
         out = StringIO()
         call_command("verdict", "smoke", "--confirm-live", stdout=out)
-        assert json.loads(out.getvalue())["dimensions"] == 768
+        report = json.loads(out.getvalue())
+        assert report["dimensions"] == 768
+        assert [item["prompt"] for item in report["results"]] == ["v1", "v1", "v2"]
+        embed.assert_called_once()
+        assert live_stub.call_count == 3
+
+
+def test_daily_budget_is_atomic(settings):
+    from reviews.limits import LimitExceeded, reserve_budget
+    from reviews.models import Meter
+
+    settings.REVIEW_DAILY_CENTS = 1
+    settings.REVIEW_MONTHLY_CENTS = 10
+    reserve_budget(9000)
+    with pytest.raises(LimitExceeded):
+        reserve_budget(1001)
+    assert list(Meter.objects.values_list("used", flat=True)) == [9000, 9000]
+    settings.REVIEW_MONTHLY_CENTS = 0
+    with pytest.raises(LimitExceeded):
+        reserve_budget(1000)
+    assert list(Meter.objects.values_list("used", flat=True)) == [9000, 9000]

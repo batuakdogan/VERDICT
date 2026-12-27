@@ -1,13 +1,35 @@
 import json
+import os
 from pathlib import Path
 from uuid import UUID
 
 from django.core.management.base import BaseCommand, CommandError
 
-from documents.embeddings import provider
+from documents.embeddings import EmbeddingError, provider
 from documents.parsing import MAX_BYTES, validate
 from documents.services import ingest, reference, search
+from reviews.limits import LimitExceeded, reserve_budget
+from reviews.provider import live_enabled
 from workspaces.models import Workspace
+
+
+class MeteredEmbedding:
+    def __init__(self, engine):
+        self.engine = engine
+        self.model = engine.model
+        self.dimensions = engine.dimensions
+        self.mode = engine.mode
+
+    def embed(self, text, *, query=False):
+        rate = int(os.getenv("EMBEDDING_INPUT_RATE", "0"))
+        if not live_enabled() or rate <= 0 or len(text.encode()) > 8000:
+            raise EmbeddingError("Live embedding disabled, unpriced or over input limit.")
+        try:
+            reserve_budget((8192 * rate + 999999) // 1000000)
+        except LimitExceeded:
+            raise EmbeddingError("Inference budget exhausted.") from None
+        return self.engine.embed(text, query=query)
+
 
 
 class Command(BaseCommand):
@@ -25,6 +47,8 @@ class Command(BaseCommand):
             engine = provider()
             if engine.mode != "mock" and not allow_external:
                 raise CommandError("External processing requires --allow-external.")
+            if engine.mode == "gemini":
+                engine = MeteredEmbedding(engine)
             if not file.is_file():
                 raise CommandError("Choose a regular file.")
             with file.open("rb") as stream:
