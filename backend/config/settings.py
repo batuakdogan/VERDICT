@@ -36,3 +36,18 @@ REVIEW_MONTHLY_CENTS = int(os.getenv("REVIEW_MONTHLY_CENTS", "0"))
 REVIEW_INPUT_RATE = int(os.getenv("REVIEW_INPUT_RATE", "0"))
 REVIEW_OUTPUT_RATE = int(os.getenv("REVIEW_OUTPUT_RATE", "0"))
 CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000"]
+
+if os.getenv("K_SERVICE"):
+    PUBLIC_DEMO = True
+    ALLOWED_HOSTS = [os.environ["API_HOST"]]
+    CSRF_TRUSTED_ORIGINS = [os.environ["WEB_ORIGIN"]]
+    CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 86400
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    MIDDLEWARE.insert(0, "config.production.Edge")
+    DATABASES["default"].update(
+        HOST=os.environ["PGHOST"], NAME="postgres", PORT=5432, CONN_MAX_AGE=30,
+        CONN_HEALTH_CHECKS=True,
+        OPTIONS={"sslmode": "require", "connect_timeout": 8, "prepare_threshold": None},
+    )

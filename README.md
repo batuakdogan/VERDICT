@@ -1,12 +1,39 @@
-# VERDICT
+# Verdict
 
-[Run the interactive demo](FRONTEND.md) · [Desktop review](screenshots/review.png) · [Mobile review](screenshots/mobile-review.png)
+[Live demo](https://verdict-web-884842791445.europe-west1.run.app) · [Screenshots](screenshots/README.md) · [Five-minute walkthrough](FRONTEND.md) · [Health](https://verdict-web-884842791445.europe-west1.run.app/health/)
 
-An open-source AI contract review and evaluation engine in development. The local backend supports guest workspaces, private operator imports and evidence-linked retrieval. See [Document intelligence](DOCUMENTS.md) for API examples, limits and offline search. See [PLAN.md](PLAN.md) for the six-phase roadmap and [REVIEWS.md](REVIEWS.md) for playbook changes, Gemini controls and the Custom Clause Playground.
+Review synthetic agreements against a versioned playbook, trace findings to exact quotations and compare two Gemini prompts. Verdict is experimental and does not provide legal advice.
 
-VERDICT is an experimental review assistant. It does not provide legal advice.
+![A SaaS agreement with its payment finding and evidence](screenshots/review.png)
 
-See [Evaluation and feedback](EVALUATION.md) for the benchmark CLI, metric definitions, reviewer history and Gemini preflight.
+Try changing the payment limit from 30 to 60 days. The 45-day clause becomes compliant using previously verified facts. Inspect the first-invoice exception and record a reviewer decision. Corrections can become evaluation candidates pending human verification.
+
+## Architecture
+
+```text
+Browser → Next.js on Cloud Run → IAM-protected Django API
+                                  ├─ Supabase PostgreSQL + pgvector
+                                  └─ Gemini API for consented Playground requests
+```
+
+The public service renders the interface and forwards same-origin requests using its runtime identity. Django checks CSRF, resolves a temporary guest and scopes database access inside each transaction. Only the backend identity reads the three application secrets. The database role has no RLS bypass. Both services scale from zero to two instances.
+
+The three samples are seeded separately for each workspace. Their saved interpretations and offline retrieval keep browsing independent of Gemini. The Playground accepts fictional clauses only. It reserves spend before inference and reconciles known successful usage. A prompt pair consumes two of four session calls and ten hourly calls per IP. Daily and monthly generation estimates are capped at $0.60 and $5 respectively. Do not submit private documents or personal information.
+
+## Prompt comparison
+
+Provisional agreement with synthetic labels awaiting human verification. The [saved Gemini benchmark](benchmarks/standard-gemini-v1-v2.json) uses gemini-3.1-flash-lite.
+
+| Measure | v1 | v2 |
+|---|---:|---:|
+| Raw interpretation accuracy, 24 cases | 83.3% | 91.7% |
+| Pipeline accuracy, 40 cases including 16 deterministic | 95% | 100% |
+| Binary alert F1 | 1.00 | 1.00 |
+| Exact citation match | 100% | 100% |
+
+Binary F1 excludes uncertain reference labels. A matching quote alone does not establish semantic support. See [evaluation methods](EVALUATION.md), [document ingestion](DOCUMENTS.md) and [review policies](REVIEWS.md).
+
+![Saved benchmark comparison](screenshots/evaluations.png)
 
 ## Start locally
 
@@ -22,7 +49,7 @@ docker compose exec -T api python tests/document_smoke.py
 docker compose exec -T api python tests/review_smoke.py
 ```
 
-The smoke test creates two short-lived local guest workspaces. There is no frontend yet. If port 8000 is busy, set VERDICT_PORT in .env and adjust the host URL. The API binds only to loopback. PostgreSQL stays inside Compose. Local credentials and the development server must never be used in production.
+The smoke test creates two short-lived local guest workspaces. In a second terminal, use Node 22 and run `cd frontend && npm ci && npm run dev`. Open http://127.0.0.1:3000. Leave REVIEW_LIVE=false for offline use. The local UI assumes port 8000. Reserve VERDICT_API for Cloud Run. The API binds only to loopback. PostgreSQL stays inside Compose. Local credentials and the development server must never be used in production.
 
 ```sh
 docker compose run --rm migrate python manage.py check
@@ -63,10 +90,12 @@ PostgreSQL clears local settings on transaction completion. Reusing a connection
 
 The migration service uses the local database administrator. The API connects as verdict_app, which cannot bypass RLS. The API has read-only access to Django's migration ledger because runserver checks migration status. The policy protects against accidental unscoped ORM queries. Arbitrary SQL execution or compromise of the trusted backend is outside that guarantee. Authenticated memberships, role management and production hardening are future work.
 
-## Supabase handoff
+## Deployment notes
 
-Local settings always use the Compose host db and database verdict. The optional Supabase placeholders in .env.example are intentionally inactive. No remote startup or migration path is enabled. No service keys belong in Git or a browser.
+Build the API with the backend directory as context. Build the web image from the repository root using frontend/Dockerfile so the saved benchmark is included. Target linux/amd64. Use separate service accounts and grant the web identity invocation access to the private API. Set VERDICT_API to the API HTTPS origin. The Next.js route uses a Google identity token and forwards only selected browser headers. Keep the generated Cloud Run URL as the direct ingress. Revisit the trusted IP boundary before adding a CDN or another proxy.
 
-Before any authorized remote work, confirm the target via Supabase MCP and compare schemas, migration history, vector version, grants and Auth configuration. The local vector extension reported 1.0.0 while the development inspection reported 0.8.2 available. Both versions passed the 41-test local suite. Remote configuration remains unverified. Keep Django migrations authoritative.
+Django reads API_HOST, WEB_ORIGIN, PGUSER and PGHOST at runtime. The restricted login uses Supabase session pooling and a private schema search path. Inject PGPASSWORD, LOCAL_DJANGO_KEY and GEMINI_API_KEY from Secret Manager. The production Django key is independent of local development. Set REVIEW_LIVE=false on the API to disable new Gemini requests. Use the same pricing units as .env.example and verify rates before switching models.
 
-Use a dedicated private application schema or explicitly restrict exposed schemas and default grants. Provision separate migration and runtime identities, review role names and search paths, and test RLS under the actual non-owner runtime account. The local init.sql and its passwords are exclusively for Compose. Never copy them to a managed instance. Validate signed Supabase tokens against the configured issuer, audience and public keys, then check membership before setting workspace scope. PostgreSQL connections do not inherit browser identity automatically. Configure private storage and signed reads only when needed.
+Guest authorization expires after two hours. Expiry prevents further access. Physical cleanup of expired rows requires a separate maintenance role and is not scheduled on the hosted database.
+
+The default Playwright suite uses the offline localhost demo. Set DEMO_URL to override the origin. LIVE_TEST=1 explicitly selects live assertions and can incur generation charges when used with a live deployment.

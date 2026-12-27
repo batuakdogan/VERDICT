@@ -89,7 +89,7 @@ def create(request, playground=False, pair=False):
                 doc = get_object_or_404(Document, workspace_id=session.pk, status="ready",
                                         pk=UUID(str(data["document"])), sample__in=SAMPLES)
                 passages = engine.retrieve(doc)
-            live = provider.live_enabled() and data.get("offline") is not True
+            live = provider.live_enabled() and (playground or not getattr(settings, "PUBLIC_DEMO", False)) and data.get("offline") is not True
             for version in versions:
                 prompt, payload, _ = provider.request_data(passages, version)
                 if engine.INJECTION.search(payload):

@@ -1,0 +1,7 @@
+**
+!frontend/app/**
+!frontend/components/**
+!frontend/*.mjs
+!frontend/package*.json
+!frontend/tsconfig.json
+!benchmarks/standard-gemini-v1-v2.json

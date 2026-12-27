@@ -47,18 +47,19 @@ Demonstrate evidence-grounded contract review in five minutes. Work autonomously
 ## Phase 5.1 · Editorial redesign
 
 - [x] Replace the landing workspace with a live policy annotation, extend the editorial identity throughout the app and inspect [three viewport sizes](screenshots/README.md).
-- [ ] Owner review before Phase 6.
+- [x] Production deployment authorized.
 
 ## Phase 6 · Release and open source
 
-- [ ] Recheck model availability, prices, credits, project access and Supabase compatibility. Require explicit approval before paid activation or remote changes.
-- [ ] Deploy Next.js and Django on Cloud Run with zero minimum instances. Use Artifact Registry, Secret Manager, Cloud Logging and GitHub Actions federation. Add Cloud Tasks only for slow interactive operations and Cloud Run Jobs only for finite workloads that need them.
-- [ ] Run end-to-end checks for tenancy, abuse limits, prompt injection, expiration and cold starts. Finish license review, setup guide, screenshots, recording and release notes.
+- [x] Verify project permissions, billing, pgvector and Gemini pricing. No credit assumptions.
+- [x] Deploy Next.js and private Django to Cloud Run with separate identities, Artifact Registry, Secret Manager and zero to two instances per service.
+- [x] Validate the deployed HTTPS proxy, secure cookies, CSRF rejection, concurrent session limits and guest-scoped sample loading.
+- [ ] Future work includes automated release federation, retention scheduling and license selection.
 
 ## Custom Clause Playground release checks
 
 - Accept one plain-text synthetic clause only, maximum 600 Unicode characters and 4 KiB request body. Restrict playbooks and model IDs server-side. No uploads, URL fetching, tools or arbitrary prompt fields.
 - Explain before submission that the clause will be sent to Google Gemini. Require explicit confirmation that the text is fictional and contains no confidential or personal data. Reject likely identifiers, secrets and multi-clause pastes. Automated checks cannot prove fictional origin.
-- Limit to two prompt pairs per workspace and five pairs per IP per hour using a short-lived keyed digest. Limit concurrency, reserve the maximum cost of both calls atomically and enforce input and output token ceilings. Start with a shared $10 monthly AI ceiling pending approval. Fail closed if limits, pricing or identity are unavailable.
+- Limit to two prompt pairs per workspace and five pairs per IP per hour using a short-lived keyed digest. Limit concurrency, reserve the maximum cost of both calls atomically and enforce input and output token ceilings. Reserve against shared $0.60 daily and $5 monthly generation limits. Fail closed if limits, pricing or identity are unavailable.
 - Avoid raw input in logs, URLs, shared caches and analytics. Bind any saved result to its expiring workspace. Never use guest input as training or benchmark data. Show a timeout or partial comparison honestly. Never substitute saved results for custom input.
 - Test bypass attempts, concurrent submissions, budget exhaustion, expiration, leakage between visitors and duplicate requests before release. Display the experimental assistant and no-legal-advice disclaimer.

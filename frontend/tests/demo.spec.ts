@@ -84,14 +84,22 @@ for (const mobile of [false, true])
     await nav("Playground");
     await shot("playground");
     await expect(page.locator("fieldset")).toContainText(
-      "Live inference disabled",
+      process.env.LIVE_TEST === "1"
+        ? "Live Gemini enabled"
+        : "Live inference disabled",
     );
     await page.getByRole("checkbox").check();
     await expect(btn("Compare v1 vs v2")).toBeEnabled();
     // Preserve the last local demo allowance on repeated visual checks.
     if (process.env.VISUAL_ONLY !== "1") {
       await btn("Compare v1 vs v2").click();
-      await expect(page.getByText("v2 · Offline rules")).toBeVisible();
+      await expect(
+        page.getByText(
+          process.env.LIVE_TEST === "1"
+            ? "v2 · Live Gemini"
+            : "v2 · Offline rules",
+        ),
+      ).toBeVisible();
     }
     const other = await browser.newPage();
     await other.goto("/#Review/saas");

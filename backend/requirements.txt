@@ -29,6 +29,8 @@ google-auth==2.63.7
     # via google-genai
 google-genai==2.34.0
     # via -r backend/requirements.in
+gunicorn==26.2.0
+    # via -r backend/requirements.in
 h11==0.16.0
     # via httpcore
 httpcore==1.0.9
@@ -63,8 +65,9 @@ pyasn1-modules==0.4.2
 pycparser==3.12
     # via cffi
 pydantic==2.14.4
-    # via -r backend/requirements.in
-    # via google-genai
+    # via
+    #   -r backend/requirements.in
+    #   google-genai
 pydantic-core==2.50.5
     # via pydantic
 pygments==2.21.1
