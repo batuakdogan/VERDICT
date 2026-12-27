@@ -1,0 +1,29 @@
+SOFTWARE SUBSCRIPTION AGREEMENT
+From 1 April 2026, Morrowglass Systems Ltd will host the Ledgerpath inventory service for Ternfield Outfitters Ltd for 80 named users. The initial subscription lasts twelve months.
+
+1. Subscription and access
+1.1 The supplier shall maintain access to the hosted inventory ledger and provide weekday support. The customer is responsible for disabling departed users.
+
+2. Payment terms
+2.1 The customer shall pay each quarterly subscription invoice within 45 days of receipt.
+2.2 The customer may withhold disputed amounts if it explains the dispute within ten business days. The undisputed balance remains due under clause 2.1.
+
+3. Liability limitation
+3.1 Each party’s aggregate liability is limited to the fees paid in the preceding twelve months. The limit does not apply to intentional misuse of customer data.
+
+4. Termination
+4.1 Either party may terminate for material breach if it remains uncured for 30 days after written notice.
+4.2 The supplier shall provide one export in CSV format within fourteen days of termination.
+
+5. Automatic renewal
+5.1 The subscription renews automatically for another year unless the customer gives notice at least 60 days before expiry.
+5.2 Renewal is subject to confirmation by the account administrator. Continued use may constitute confirmation.
+
+6. Confidentiality
+6.1 Each party shall restrict access to the other’s nonpublic business information to personnel who require it. This duty survives expiry for two years.
+
+7. Governing law
+7.1 This agreement is governed by the laws of England and Wales. The courts in London have exclusive jurisdiction.
+
+8. Order schedule
+8.1 The annual fee is GBP 24,000, invoiced quarterly. The first invoice is due within 15 days of receipt. This schedule prevails for the first invoice only.

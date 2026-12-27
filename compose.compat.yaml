@@ -1,0 +1,8 @@
+# Use only with an isolated Compose project name. No host ports or persistent data.
+services:
+  db:
+    image: pgvector/pgvector:0.8.2-pg17@sha256:feb68f4f15446397d8cac7f4fe48fe4586de83160d1fc48b46283312d1a33966
+    volumes: !override
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data

@@ -1,6 +1,6 @@
 # VERDICT · focused MVP
 
-Demonstrate evidence-grounded contract review in five minutes. This checklist supersedes the original effort estimates. One developer with Codex, one phase per approval. The remaining 9–15 development days are a planning target, excluding manual adjudication and account approvals. Re-estimate after Phase 2.
+Demonstrate evidence-grounded contract review in five minutes. This checklist supersedes the original effort estimates. One developer with Codex, one phase per approval. The remaining four phases target 8–13 development days, excluding manual adjudication and account approvals.
 
 ## Phase 1 · Foundation and infrastructure
 
@@ -10,13 +10,17 @@ Demonstrate evidence-grounded contract review in five minutes. This checklist su
 - [x] Create or reuse a temporary guest, verify expiry and isolate two clients over HTTP.
 - [x] Add reproducible tests, local startup, CI workflow and Supabase handoff documentation.
 - [x] Run Django checks, migration drift detection, 12 tests and the HTTP smoke check locally.
-- [ ] Owner review before Phase 2. No remote database changes, paid resources or deployment.
+- [x] Owner approved Phase 1. No remote database changes, paid resources or deployment.
 
-## Phase 2 · Document intelligence · 1–2 days
+## Phase 2 · Document intelligence
 
-- [ ] Import the synthetic NDA, SaaS and service agreement. Preserve raw text, headings, offsets and page references. Prefer deterministic clause lookup on the small corpus.
-- [ ] Test repeated quotes, Unicode, missing text and reconstruction. Support local digital PDF, DOCX and TXT via simple import paths. Keep uploads disabled on the public deployment.
-- [ ] Verify one retrieval example with Gemini embeddings when authorized. Keep lexical fallback and defer vector indexing until needed.
+- [x] Commit Phase 1 locally after removing inline development credentials and reviewing the staged files.
+- [x] Add original synthetic NDA, SaaS and service contracts. Restrict public imports to the approved catalog. Accept private PDF, DOCX and TXT through the operator command.
+- [x] Validate, fingerprint and deduplicate builds. Preserve raw source, normalized text, block metadata and half-open character ranges.
+- [x] Segment clauses and return full or partial quotations across pages. Test repeated strings, Unicode, tabs and CRLF.
+- [x] Add exact scoped pgvector retrieval, configurable dimensions, deterministic offline mock and an opt-in Gemini adapter. The SDK was tested with a stub only. Live semantic quality remains unverified.
+- [x] Run 41 tests on PostgreSQL 17 with pgvector 1.0.0 and 0.8.2. Verify both HTTP walkthroughs and document the [API](DOCUMENTS.md). No remote database or cloud operations.
+- [ ] Owner review before Phase 3. Keep live calls off until explicitly authorized.
 
 ## Phase 3 · Review engine · 2–3 days
 

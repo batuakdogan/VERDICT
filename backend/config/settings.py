@@ -4,7 +4,7 @@ import os
 SECRET_KEY = os.environ["LOCAL_DJANGO_KEY"]
 DEBUG = False
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
-INSTALLED_APPS = ["workspaces"]
+INSTALLED_APPS = ["workspaces", "documents"]
 ROOT_URLCONF = "config.urls"
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -23,3 +23,7 @@ DATABASES = {
 USE_TZ = True
 TIME_ZONE = "UTC"
 GUEST_TTL_SECONDS = 7200
+EMBEDDING_MODE = os.getenv("EMBEDDING_MODE", "mock")
+EMBEDDING_DIMENSIONS = int(os.getenv("EMBEDDING_DIMENSIONS", "768"))
+GEMINI_EMBEDDING_MODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-2")
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"

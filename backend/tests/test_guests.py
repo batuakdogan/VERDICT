@@ -16,18 +16,6 @@ START = "/api/v1/demo/sessions/"
 CURRENT = "/api/v1/workspaces/current/"
 
 
-@pytest.fixture
-def runtime():
-    # Use the same restricted role as the server, including between transactions.
-    with connection.cursor() as cursor:
-        cursor.execute("SET ROLE verdict_app")
-    try:
-        yield
-    finally:
-        with connection.cursor() as cursor:
-            cursor.execute("RESET ROLE")
-
-
 def test_vector(client):
     assert client.get("/health/").json()["pgvector"]
     with connection.cursor() as cursor:
