@@ -1,0 +1,19 @@
+name: Local backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 local_env.py
+      - run: docker compose build api
+      - run: docker compose up -d --wait db
+      - run: docker compose run --rm migrate
+      - run: docker compose run --rm migrate python manage.py check
+      - run: docker compose run --rm migrate python manage.py makemigrations --check --dry-run
+      - run: docker compose run --rm migrate pytest -q
+      - run: docker compose up -d --wait api
+      - run: docker compose exec -T api python tests/smoke.py
