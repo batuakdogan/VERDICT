@@ -44,6 +44,9 @@ Demonstrate evidence-grounded contract review in five minutes. Work autonomously
 - [x] Implement the [local Next.js experience](FRONTEND.md), two-way source navigation, policy recalculation, reviewer history and pending candidates.
 - [x] Connect the synthetic Playground and show the saved Gemini benchmark with separate model and pipeline metrics.
 - [x] Verify the production build, TypeScript, 90 Django tests and desktop/mobile Playwright journeys including isolation and simulated provider failure. Inspect [screenshots](screenshots/).
+## Phase 5.1 · Editorial redesign
+
+- [x] Replace the landing workspace with a live policy annotation, extend the editorial identity throughout the app and inspect [three viewport sizes](screenshots/README.md).
 - [ ] Owner review before Phase 6.
 
 ## Phase 6 · Release and open source

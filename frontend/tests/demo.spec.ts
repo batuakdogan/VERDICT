@@ -19,7 +19,7 @@ for (const mobile of [false, true])
         ),
       ).toBeTruthy();
       await page.screenshot({
-        path: "../screenshots/" + (mobile ? "mobile-" : "") + name + ".png",
+        path: "test-results/" + (mobile ? "mobile-" : "") + name + ".png",
       });
     };
     page.on("pageerror", (err) => console.log(err.message));
@@ -27,9 +27,16 @@ for (const mobile of [false, true])
       if (r.status() >= 400) console.log(r.status(), r.url());
     });
     await page.goto("/");
-    await expect(page.locator(".finding")).toHaveCount(5);
+    await expect(page.locator(".threshold")).toHaveCount(1);
     await shot("landing");
-    await btn("Try Live Demo").press("Enter");
+    for (const days of [45, 60, 30]) {
+      await btn(days + " days").click();
+      await expect(page.locator(".margin")).toContainText(
+        days === 30 ? "15 days over policy" : "Compliant",
+      );
+      await expect(btn(days + " days")).toHaveAttribute("aria-pressed", "true");
+    }
+    await btn("Explore a contract").press("Enter");
     await nav("Contracts");
     await expect(page.locator(".contract")).toHaveCount(3);
     await shot("contracts");

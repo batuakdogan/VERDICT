@@ -1,3 +1,5 @@
+import "@fontsource-variable/newsreader/index.css";
+import "@fontsource/ibm-plex-mono/400.css";
 import { GeistSans } from "geist/font/sans";
 import "./style.css";
 export const metadata = {

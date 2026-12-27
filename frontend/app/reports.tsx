@@ -108,7 +108,7 @@ export function Evaluations() {
                     <div
                       style={{
                         width: pct(value),
-                        background: i ? "#3454d1" : "#8998bd",
+                        background: i ? "#702d35" : "#98948b",
                       }}
                     />
                   </div>
@@ -375,5 +375,57 @@ export function Playground({
         </section>
       )}
     </>
+  );
+}
+
+export function Research() {
+  const row = c.cases.find((x) => x.id === "renewal-05")!;
+  return (
+    <section className="research">
+      <div>
+        <h2>Review benchmark</h2>
+        <p>
+          {c.variants[0].model} · {c.summaries[0].pipeline.cases} synthetic
+          cases
+          <br />
+          Provisional labels awaiting human verification.
+        </p>
+        <a href="#Evaluations/saas">Inspect the cases ↗</a>
+      </div>
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Accuracy</th>
+              <th>Prompt v1</th>
+              <th>Prompt v2</th>
+            </tr>
+          </thead>
+          <tbody>
+            {["Raw interpretation", "Final pipeline"].map((label, i) => (
+              <tr key={label}>
+                <td>{label}</td>
+                {c.summaries.map((r, j) => (
+                  <td key={j}>
+                    {pct(
+                      i
+                        ? r.pipeline.classification_accuracy
+                        : r.raw_model_fact_accuracy,
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          Raw accuracy covers {c.summaries[0].model_cases} model cases. The
+          pipeline also includes {c.summaries[0].deterministic_policy.cases}{" "}
+          rule-based cases. In {row.id}, v2 read consent inferred from access
+          logs as “{raw(row.after)}”. The policy engine flagged it for human
+          review.
+        </p>
+      </div>
+    </section>
   );
 }

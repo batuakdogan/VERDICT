@@ -11,7 +11,6 @@ import {
   RotateCcw,
   FileText,
   ChevronRight,
-  Maximize2,
   Menu,
   X,
   ArrowUpRight,
@@ -60,21 +59,12 @@ const topics: Record<string, typeof Scale> = {
   law: Globe,
   renewal: RefreshCw,
 };
+import { Research } from "./reports";
 function Logo() {
   return (
     <a href="#" className="logo">
-      <svg width="32" height="30" viewBox="0 0 36 32" fill="currentColor">
-        <path d="M0 2h9l10 18-4.5 8zM12 2h8l4 7-4 8zM27 2h9L20 31h-5z" />
-      </svg>
-      VERDICT
+      Verdict<sup>¶</sup>
     </a>
-  );
-}
-function Git() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.58.1.78-.25.78-.56v-2.23c-3.2.7-3.87-1.35-3.87-1.35-.53-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.3-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.23c0 .31.21.67.79.56A11.5 11.5 0 0 0 12 .7Z" />
-    </svg>
   );
 }
 type Item = { raw: string; run: Run };
@@ -192,7 +182,8 @@ export default function Page() {
   async function refresh() {
     setEvents((await api("activity")).events);
   }
-  function update(form: FormData) {
+  function update(form: FormData, editRule = edit) {
+    const edit = editRule;
     void perform(async () => {
       const previous = run.findings.find((f) => f.rule === edit)!;
       const rule = run.policy.rules[edit];
@@ -220,7 +211,7 @@ export default function Page() {
         next.provenance.attempts +
         " additional AI calls";
       setLatest(msg);
-      setNotice(msg);
+      if (!home) setNotice(msg);
       modal.current?.close();
       select(edit);
     });
@@ -259,10 +250,7 @@ export default function Page() {
     show("policy");
   }
   const review = item ? (
-    <Review
-      key={key + home}
-      {...{ item, topic, select, modify, show, home, events }}
-    />
+    <Review key={key} {...{ item, topic, select, modify, show, events }} />
   ) : (
     <Skeleton />
   );
@@ -293,11 +281,6 @@ export default function Page() {
           {run?.policy.name || "Standard"} playbook
           <ChevronDown />
         </button>
-        {home && (
-          <button aria-label="Expand workspace" onClick={() => go("Review")}>
-            <Maximize2 />
-          </button>
-        )}
       </div>
       {review}
     </div>
@@ -313,41 +296,42 @@ export default function Page() {
               <a href="#Playground/saas">Playground</a>
               <a href="#Evaluations/saas">Evaluations</a>
             </nav>
-            <B variant="outline" onClick={() => go("Review")}>
-              Open workspace <ArrowUpRight />
-            </B>
+            <a href={github}>GitHub ↗</a>
           </header>
-          <section className="hero">
-            <div className="eyebrow">
-              <span />
-              Open-source contract intelligence
+          <section className="spread">
+            <div>
+              <h1>Contract review, with the evidence attached.</h1>
+              <p>
+                Verdict is an open-source tool for reviewing contracts against
+                company policies and evaluating the reliability of AI-generated
+                findings.
+              </p>
+              <button className="explore" onClick={() => go("Review", "saas")}>
+                Explore a contract <ArrowUpRight />
+              </button>
             </div>
-            <h1>
-              Review contracts.
-              <br />
-              <em>Verify every finding.</em>
-            </h1>
-            <p>
-              Check contracts against your playbook, trace findings to the
-              source,
-              <br className="desktop" /> and turn reviewer feedback into AI
-              evaluations.
-            </p>
-            <div className="actions">
-              <B onClick={() => go("Review")}>
-                Try Live Demo <ArrowRight />
-              </B>
-              <B variant="outline" asChild>
-                <a href={github} target="_blank" rel="noreferrer">
-                  <Git /> View on GitHub
-                </a>
-              </B>
-            </div>
+            {run ? (
+              <Excerpt
+                run={run}
+                busy={busy}
+                change={(days) => {
+                  const form = new FormData();
+                  form.set("days", String(days));
+                  form.set("severity", run.policy.rules.payment.severity);
+                  if (run.policy.rules.payment.required)
+                    form.set("required", "on");
+                  update(form, "payment");
+                }}
+              />
+            ) : (
+              <Skeleton />
+            )}
           </section>
-          <div className="preview">{workspace}</div>
+          <Research />
           <footer>
-            Experimental review assistant · Synthetic contracts only · Not legal
-            advice
+            <a href={github}>Open source on GitHub ↗</a>
+            <span>Built by Batu Akdoğan</span>Experimental review assistant ·
+            Not legal advice
           </footer>
         </main>
       ) : (
@@ -418,7 +402,10 @@ export default function Page() {
               className="mobile toggle"
               onClick={() => setMenu(!menu)}
             >
-              {menu ? <X /> : <Menu />} VERDICT
+              {menu ? <X /> : <Menu />}{" "}
+              <span className="logo">
+                Verdict<sup>¶</sup>
+              </span>
             </button>
             {screen === "Review" ? (
               workspace
@@ -434,6 +421,10 @@ export default function Page() {
                       Choose a synthetic contract to inspect its evidence and
                       review the findings.
                     </p>
+                    <div className="indexHead">
+                      <span>Document</span>
+                      <span>Review results</span>
+                    </div>
                     {Object.keys(titles).map((k) => {
                       const r = items[k]?.run;
                       return r ? (
@@ -487,21 +478,32 @@ export default function Page() {
                     {run && (
                       <div className="panel">
                         <h3 className="cap">{run.policy.name} playbook</h3>
-                        {Object.entries(run.policy.rules).map(([k, r]) => (
-                          <button
-                            key={k}
-                            className="policy"
-                            onClick={() => modify(k)}
-                          >
-                            <b>{rules[k]}</b>
-                            <span>{policyText(k, r)}</span>
-                            <span className="cap">{r.severity}</span>
-                            <Badge
-                              s={run.findings.find((f) => f.rule === k)!.status}
-                            />
-                            <ChevronRight />
-                          </button>
-                        ))}
+                        <div className="policy headings">
+                          <span>Rule</span>
+                          <span>Requirement</span>
+                          <span>Severity</span>
+                          <span>Result</span>
+                          <span>Edit</span>
+                        </div>
+                        {Object.keys(rules)
+                          .map((k) => [k, run.policy.rules[k]] as const)
+                          .map(([k, r]) => (
+                            <button
+                              key={k}
+                              className="policy editable"
+                              onClick={() => modify(k)}
+                            >
+                              <b>{rules[k]}</b>
+                              <span>{policyText(k, r)}</span>
+                              <span className="cap">{r.severity}</span>
+                              <Badge
+                                s={
+                                  run.findings.find((f) => f.rule === k)!.status
+                                }
+                              />
+                              <ChevronRight />
+                            </button>
+                          ))}
                       </div>
                     )}
                     <B onClick={() => go("Review")}>
@@ -740,7 +742,6 @@ function Review({
   select,
   modify,
   show,
-  home,
   events,
 }: {
   item: Item;
@@ -748,7 +749,6 @@ function Review({
   select: (t: string) => void;
   modify: (t: string) => void;
   show: (t: string) => void;
-  home: boolean;
   events: Entry[];
 }) {
   const { raw, run } = item;
@@ -786,14 +786,6 @@ function Review({
       if (el) root.scrollTo({ top: el.offsetTop - 10, behavior: "smooth" });
     });
   }
-  useEffect(() => {
-    if (home && doc.current) {
-      const payment = doc.current.querySelector<HTMLElement>(
-        '[data-rule="payment"]',
-      );
-      if (payment) doc.current.scrollTop = payment.offsetTop - 165;
-    }
-  }, [home]);
   const chars = Array.from(raw);
   const parts = run.findings
     .flatMap((f) => f.evidence.map((e, i) => ({ ...e, f, i })))
@@ -980,5 +972,88 @@ function Review({
         </section>
       </div>
     </>
+  );
+}
+
+function Excerpt({
+  run,
+  busy,
+  change,
+}: {
+  run: Run;
+  busy: boolean;
+  change: (d: number) => void;
+}) {
+  const f = run.findings.find((x) => x.rule === "payment")!;
+  const limit = run.policy.rules.payment.days!;
+  const [before, after] = f.evidence[0].quote
+    .replace(/^2\.1 /, "")
+    .split("45 days");
+  const over = f.status === "VIOLATION";
+  const annotation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = annotation.current!;
+    const draw = () => {
+      const { left, top } = root.getBoundingClientRect();
+      const mark = root.querySelector("mark")!.getBoundingClientRect();
+      const note = root.querySelector(".margin")!.getBoundingClientRect();
+      const x = mark.left - left + mark.width / 2,
+        y = mark.bottom - top;
+      const end = note.left - left;
+      root
+        .querySelector("path")!
+        .setAttribute(
+          "d",
+          end > x
+            ? "M" + x + " " + y + " v7 H" + end
+            : "M" + x + " " + y + " V" + (note.top - top),
+        );
+    };
+    const observer = new ResizeObserver(draw);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <article className="excerpt" data-over={over}>
+      <div className="folio">
+        SaaS Agreement <span>§ 2.1</span>
+      </div>
+      <h2>2. Payment terms</h2>
+      <div className="annotated" ref={annotation}>
+        <svg aria-hidden="true">
+          <path />
+        </svg>
+        <blockquote>
+          <sup>2.1</sup>
+          {before}
+          <span className="term">
+            <mark>45 days</mark>
+            {after}
+          </span>
+        </blockquote>
+        <div className="margin" aria-live="polite">
+          Payment terms
+          <strong>
+            {over ? 45 - limit + " days over policy" : statuses[f.status]}
+          </strong>
+        </div>
+      </div>
+      <p>§ 8.1 &nbsp; The first invoice alone is due within 15 days.</p>
+      <div className="threshold">
+        Payment limit
+        <div>
+          {[30, 45, 60].map((n) => (
+            <button
+              key={n}
+              disabled={busy}
+              aria-pressed={limit === n}
+              onClick={() => change(n)}
+            >
+              {n} days
+            </button>
+          ))}
+        </div>
+      </div>
+    </article>
   );
 }
